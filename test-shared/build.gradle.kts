@@ -1,6 +1,7 @@
 plugins {
-    kotlin("jvm") version "1.9.20"
+    kotlin("jvm")
 }
+
 
 group = "org.pl"
 version = "unspecified"
@@ -38,6 +39,7 @@ tasks.test {
         "-Dwrite_case_time=$write_case_time"
     )
 }
+
 kotlin {
     jvmToolchain(11)
 }

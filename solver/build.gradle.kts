@@ -1,8 +1,8 @@
 plugins {
     java
     `maven-publish`
-    kotlin("jvm") version "1.9.20"
-    kotlin("plugin.allopen") version "1.9.20"
+    kotlin("jvm")
+    kotlin("plugin.allopen")
 }
 
 group = "org.ucfs"
