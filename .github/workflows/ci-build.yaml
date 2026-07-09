@@ -21,9 +21,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: |
-            11
-            21
+          java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
       - name: Run tests and build solver JAR
         run: bash ./gradlew --no-daemon test :solver:jar "-PucfsVersion=${UCFS_VERSION#v}"
@@ -45,9 +43,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: |
-            11
-            21
+          java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
       - name: Publish solver to GitHub Packages
         run: bash ./gradlew --no-daemon :solver:publishSolverPublicationToGitHubPackagesRepository "-PucfsVersion=${UCFS_VERSION#v}"
