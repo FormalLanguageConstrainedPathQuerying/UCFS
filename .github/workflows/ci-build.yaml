@@ -1,0 +1,55 @@
+name: Test and package UCFS
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+env:
+  UCFS_VERSION: ${{ github.event.release.tag_name || '0.1.0-SNAPSHOT' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: |
+            11
+            21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Run tests and build solver JAR
+        run: bash ./gradlew --no-daemon test :solver:jar "-PucfsVersion=${UCFS_VERSION#v}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ucfs-solver
+          path: solver/build/libs/solver-*.jar
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'release'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: |
+            11
+            21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Publish solver to GitHub Packages
+        run: bash ./gradlew --no-daemon :solver:publishSolverPublicationToGitHubPackagesRepository "-PucfsVersion=${UCFS_VERSION#v}"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

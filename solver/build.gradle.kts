@@ -1,8 +1,12 @@
 plugins {
     java
+    `maven-publish`
     kotlin("jvm") version "1.9.20"
     kotlin("plugin.allopen") version "1.9.20"
 }
+
+group = "org.ucfs"
+version = providers.gradleProperty("ucfsVersion").getOrElse("0.1.0-SNAPSHOT")
 
 repositories {
     mavenCentral()
@@ -26,3 +30,26 @@ dependencies {
 kotlin { jvmToolchain(11) }
 
 tasks.test { useJUnitPlatform() }
+
+publishing {
+    publications {
+        create<MavenPublication>("solver") {
+            from(components["java"])
+        }
+    }
+
+    repositories {
+        maven {
+            name = "GitHubPackages"
+            val repository = providers.environmentVariable("GITHUB_REPOSITORY")
+                .getOrElse("usatovpavel/UCFS")
+            val owner = repository.substringBefore('/').lowercase()
+            val repoName = repository.substringAfter('/')
+            url = uri("https://maven.pkg.github.com/$owner/$repoName")
+            credentials {
+                username = providers.environmentVariable("GITHUB_ACTOR").orNull
+                password = providers.environmentVariable("GITHUB_TOKEN").orNull
+            }
+        }
+    }
+}
