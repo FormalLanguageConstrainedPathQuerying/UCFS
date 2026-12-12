@@ -22,6 +22,14 @@ kotlin {
     jvmToolchain(11)
 }
 
+tasks.named("compileKotlin") {
+    dependsOn(tasks.named("generateGrammarSource"))
+}
+
+tasks.named("compileTestKotlin") {
+    dependsOn(tasks.named("generateTestGrammarSource"))
+}
+
 tasks.test {
     useJUnitPlatform()
 }
