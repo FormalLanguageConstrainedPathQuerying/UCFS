@@ -123,6 +123,12 @@ fun <InputNode> getNodeView(node: RangeSppfNode<InputNode>, id: String? = null):
             )
         }
 
+        is InputEpsilonType -> {
+            fillNodeTemplate(
+                id, "input epsilon", node.inputRange, NodeShape.Epsilon
+            )
+        }
+
         is RangeType -> {
             fillNodeTemplate(
                 id, "", node.inputRange, NodeShape.Range, node.rsmRange

@@ -41,6 +41,13 @@ open class SppfStorage<InputEdgeType> {
         )
     }
 
+    fun addInputEpsilonNode(
+        input: InputRange<InputEdgeType>,
+        rsm: RsmRange,
+    ): RangeSppfNode<InputEdgeType> {
+        return addNode(input, rsm, InputEpsilonType)
+    }
+
     /**
      * Add temrminal node
      */

@@ -71,6 +71,10 @@ fun getPathFromSppf(node: RangeSppfNode<Int>, maxDepth: Int): List<List<OutEdge>
             return listOf(emptyList())
         }
 
+        is InputEpsilonType -> {
+            return listOf(emptyList())
+        }
+
         is EmptyType -> {
             throw RuntimeException("SPPF cannot contain EmptyRange")
         }

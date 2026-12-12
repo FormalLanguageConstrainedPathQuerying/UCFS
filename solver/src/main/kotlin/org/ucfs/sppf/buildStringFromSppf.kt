@@ -22,6 +22,8 @@ fun <InputNode>buildTokenStreamFromSppf(sppfNode: RangeSppfNode<InputNode>): Mut
                 result.add(type.terminal.toString())
             }
 
+            is InputEpsilonType -> Unit
+
             is IntermediateType<*> -> {
                 for(child in curNode.children) {
                     stack.add(child)

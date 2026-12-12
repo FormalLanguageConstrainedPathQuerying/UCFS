@@ -93,6 +93,26 @@ interface IGll<InputNodeType, LabelType : ILabel> {
     }
 
 
+    fun handleEpsilonEdge(
+        descriptor: Descriptor<InputNodeType>,
+        inputEdge: Edge<InputNodeType, *>,
+    ) {
+        val epsilonSppfNode = ctx.sppfStorage.addInputEpsilonNode(
+            InputRange(
+                descriptor.inputPosition,
+                inputEdge.targetVertex,
+            ), RsmRange(
+                descriptor.rsmState,
+                descriptor.rsmState,
+            )
+        )
+        val intermediateOrEpsilonSppf = ctx.sppfStorage.addIntermediateNode(descriptor.sppfNode, epsilonSppfNode)
+        val descriptorForEpsilon = Descriptor(
+            inputEdge.targetVertex, descriptor.gssNode, descriptor.rsmState, intermediateOrEpsilonSppf
+        )
+        ctx.descriptors.add(descriptorForEpsilon)
+    }
+
     fun handleTerminalEdge(
         descriptor: Descriptor<InputNodeType>,
         inputEdge: Edge<InputNodeType, *>,

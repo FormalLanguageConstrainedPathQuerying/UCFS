@@ -22,6 +22,10 @@ object IntersectionEngine : IIntersectionEngine {
 
         for (inputEdge in gll.ctx.input.getEdges(descriptor.inputPosition)) {
             val inputTerminal = inputEdge.label.terminal
+            if (inputTerminal == null) {
+                gll.handleEpsilonEdge(descriptor, inputEdge)
+                continue
+            }
             val rsmEdge = descriptor.rsmState.terminalEdgesStorage.find {
                 it.symbol == inputTerminal
             }
