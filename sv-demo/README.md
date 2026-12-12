@@ -1,0 +1,74 @@
+# UCFS conditional SystemVerilog demo
+
+This module demonstrates condition-preserving parsing of SystemVerilog files
+with `` `ifdef`` / `` `ifndef`` / `` `elsif`` / `` `else`` / `` `endif``
+conditional compilation.
+
+The pipeline is:
+
+```text
+SystemVerilog source
+  -> ANTLR lexer
+  -> directive AST + symbolic macro environment
+  -> guarded token graph (terminal + epsilon edges)
+  -> UCFS GLL over one shared SPPF
+  -> SPPF guard annotation
+  -> configuration-specific token extraction
+```
+
+Conditional branches are lowered to an edge-labelled graph. Each branch gets a
+unique exit vertex and rejoins through an epsilon edge. Guards are formulas over
+the initial macro-definedness variables; `` `define`` and `` `undef`` effects are
+folded into the symbolic environment while building the directive AST.
+
+## Build and test
+
+Java 11 is required for this repository.
+
+```bash
+JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64 bash ./gradlew :sv-demo:test
+```
+
+## Run the curated demo
+
+From the repository root:
+
+```bash
+JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64 bash ./gradlew :sv-demo:run
+```
+
+The no-argument mode parses every `sv_examples/example_*.sv` file, enumerates
+the macro configurations referenced by the file, and prints extracted token
+summaries.
+
+## Parse one file
+
+```bash
+JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64 bash ./gradlew :sv-demo:run \
+  --args="--file sv_examples/example_2.sv \
+  --config NO_RESET=0,SYNC_RESET=1,UNARY_MODE=0,NO_CARRY_IN=0"
+```
+
+Options:
+
+- `--file <path>`: input SystemVerilog file.
+- `--config A=1,B=0`: macro configuration; values may be `0/1` or
+  `false/true`.
+- `--all-configs`: enumerate every configuration over the macros referenced by
+  the file (requires `--file`).
+- `--emit-dot`: write the shared SPPF to `gen/sppf/`.
+- `--help`: print usage.
+
+Directories containing `sv_examples` are found automatically, so paths may be
+given relative to the repository root even when Gradle runs the app from the
+subproject directory.
+
+## Limitations
+
+- No macro value/text expansion; only macro definedness is tracked.
+- `` `include`` is not resolved.
+- Function-like macros and line continuations are unsupported.
+- The grammar covers the constructs used by the five examples, not all of
+  SystemVerilog.
+- Configuration enumeration is exponential in the number of referenced macros
+  and is bounded in the demo.
