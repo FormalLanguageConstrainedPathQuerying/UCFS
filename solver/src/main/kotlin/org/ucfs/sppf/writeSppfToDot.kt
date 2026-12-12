@@ -6,12 +6,16 @@ import java.nio.file.Path
 
 val printWithId = false
 fun <InputNode> writeSppfToDot(sppfNode: RangeSppfNode<InputNode>, filePath: String, label: String = "") {
+    writeSppfToDot(setOf(sppfNode), filePath, label)
+}
+
+fun <InputNode> writeSppfToDot(sppfNodes: Set<RangeSppfNode<InputNode>>, filePath: String, label: String = "") {
     val genPath = Path.of("gen", "sppf")
     Files.createDirectories(genPath)
     val file = genPath.resolve(filePath).toFile()
 
     file.printWriter().use { out ->
-        out.println(getSppfDot(sppfNode, label))
+        out.println(getSppfDot(sppfNodes, label))
     }
 }
 

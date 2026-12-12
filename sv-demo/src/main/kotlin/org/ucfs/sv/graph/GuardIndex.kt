@@ -1,6 +1,7 @@
 package org.ucfs.sv.graph
 
 import org.ucfs.sv.condition.Cond
+import org.ucfs.sv.condition.vars
 import org.ucfs.sv.lexer.SvToken
 
 data class EdgeKey(val from: Int, val to: Int)
@@ -21,4 +22,8 @@ class GuardIndex(
     fun allTokenEdges(): Map<EdgeKey, TokenEdgeInfo> = tokenEdges
 
     fun allEpsilonEdges(): Map<EdgeKey, Cond> = epsilonEdges
+
+    fun variables(): Set<String> =
+        tokenEdges.values.flatMap { it.guard.vars() }.toSet() +
+            epsilonEdges.values.flatMap { it.vars() }.toSet()
 }
