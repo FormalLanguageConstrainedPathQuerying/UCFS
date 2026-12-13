@@ -20,6 +20,7 @@
 /benchmarks/logs/
 /cfpq-paths-app/gen/
 /sv-demo/gen/
+/sv_examples/example_*_artifacts/
 
 ### Antlr parsers ###
 /benchmarks/src/main/java/org/antlr/*

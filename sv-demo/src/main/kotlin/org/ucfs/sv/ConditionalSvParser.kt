@@ -7,6 +7,7 @@ import org.ucfs.sv.graph.ConditionalGraph
 import org.ucfs.sv.graph.ConditionalGraphBuilder
 import org.ucfs.sv.grammar.SystemVerilogGrammar
 import org.ucfs.sv.preprocess.DirectiveAstBuilder
+import org.ucfs.sv.sppf.SelectedSppfNode
 import org.ucfs.sv.sppf.SppfExtractor
 import org.ucfs.sv.sppf.SppfGuardAnnotator
 import java.nio.file.Files
@@ -25,6 +26,11 @@ data class ParsedConditionalFile(
     fun extract(config: Map<String, Boolean>): List<String>? =
         parseRoots.asSequence()
             .mapNotNull { extractor.extract(it, config) }
+            .firstOrNull()
+
+    fun selectTree(config: Map<String, Boolean>): SelectedSppfNode? =
+        parseRoots.asSequence()
+            .mapNotNull { extractor.selectTree(it, config) }
             .firstOrNull()
 }
 

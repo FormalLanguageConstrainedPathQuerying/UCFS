@@ -53,15 +53,40 @@ Options:
 
 - `--file <path>`: input SystemVerilog file.
 - `--config A=1,B=0`: macro configuration; values may be `0/1` or
-  `false/true`.
+  `false/true`. May be repeated.
+- `--artifacts-dir <dir>`: write lexer, input-graph, full-SPPF, and extracted
+  tree DOT files plus a manifest and README.
+- `--show-conditions`: include guard formulas in input-graph and SPPF/tree
+  labels. Requires `--artifacts-dir`; formulas are hidden by default.
 - `--all-configs`: enumerate every configuration over the macros referenced by
-  the file (requires `--file`).
+  the file (requires `--file`; cannot be combined with `--artifacts-dir`).
 - `--emit-dot`: write the shared SPPF to `gen/sppf/`.
 - `--help`: print usage.
 
 Directories containing `sv_examples` are found automatically, so paths may be
 given relative to the repository root even when Gradle runs the app from the
 subproject directory.
+
+## Generate DOT/PDF artifacts for one file
+
+```bash
+JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64 bash ./gradlew :sv-demo:run \
+  --args="--file sv_examples/example_2.sv \
+  --artifacts-dir sv_examples/example_2_artifacts \
+  --config NO_RESET=0,SYNC_RESET=0,UNARY_MODE=0,NO_CARRY_IN=0 \
+  --config NO_RESET=1,SYNC_RESET=1,UNARY_MODE=1,NO_CARRY_IN=1"
+
+for f in sv_examples/example_2_artifacts/*.dot; do
+  dot -Tpdf "$f" -o "${f%.dot}.pdf"
+done
+```
+
+The artifact directory contains raw lexer tokens, the guarded conditional input
+graph, the complete shared SPPF, and one extracted SPPF tree per configuration.
+Condition formulas are hidden by default. Add `--show-conditions` to include
+them in input-graph edge labels and terminal/input-epsilon SPPF labels. SPPF
+subtree formulas are not synthesized on nonterminal/range nodes because they can
+exceed Graphviz label limits.
 
 ## Limitations
 

@@ -16,32 +16,48 @@ class SppfExtractor(
     private val guardIndex: GuardIndex,
 ) {
     fun extract(root: RangeSppfNode<Int>, config: Map<String, Boolean>): List<String>? {
-        if (!annotator.guardOf(root).evaluate(config)) return null
-
+        val selection = selectTree(root, config) ?: return null
         val result = ArrayList<String>()
-        fun visit(node: RangeSppfNode<Int>): Boolean {
-            return when (val type = node.type) {
-                is TerminalType<*> -> {
-                    val range = node.inputRange ?: return false
-                    val text = guardIndex.tokenEdge(range.from, range.to)?.token?.text
-                        ?: type.terminal.toString()
-                    result.add(text)
-                    true
-                }
 
-                is InputEpsilonType, is EpsilonNonterminalType, is EmptyType -> true
-
-                is IntermediateType<*>, is NonterminalType -> node.children.all(::visit)
-
-                else -> {
-                    if (type !== Range) return true
-                    val child = node.children.firstOrNull { annotator.guardOf(it).evaluate(config) }
-                        ?: return false
-                    visit(child)
-                }
-            }
+        fun visit(node: SelectedSppfNode) {
+            node.tokenText?.let(result::add)
+            node.children.forEach(::visit)
         }
 
-        return if (visit(root)) result else null
+        visit(selection)
+        return result
+    }
+
+    fun selectTree(root: RangeSppfNode<Int>, config: Map<String, Boolean>): SelectedSppfNode? {
+        if (!annotator.guardOf(root).evaluate(config)) return null
+
+        return when (val type = root.type) {
+            is TerminalType<*> -> {
+                val range = root.inputRange ?: return null
+                val text = guardIndex.tokenEdge(range.from, range.to)?.token?.text
+                    ?: type.terminal.toString()
+                SelectedSppfNode(root, emptyList(), text)
+            }
+
+            is InputEpsilonType, is EpsilonNonterminalType, is EmptyType ->
+                SelectedSppfNode(root, emptyList())
+
+            is IntermediateType<*>, is NonterminalType -> {
+                val children = ArrayList<SelectedSppfNode>(root.children.size)
+                for (child in root.children) {
+                    children.add(selectTree(child, config) ?: return null)
+                }
+                SelectedSppfNode(root, children)
+            }
+
+            else -> {
+                if (type !== Range) return SelectedSppfNode(root, emptyList())
+                val child = root.children.asSequence()
+                    .mapNotNull { selectTree(it, config) }
+                    .firstOrNull()
+                    ?: return null
+                SelectedSppfNode(root, listOf(child))
+            }
+        }
     }
 }

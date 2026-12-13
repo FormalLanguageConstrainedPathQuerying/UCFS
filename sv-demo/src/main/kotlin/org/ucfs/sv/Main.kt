@@ -7,9 +7,11 @@ import kotlin.system.exitProcess
 
 private data class CliOptions(
     val file: Path?,
-    val config: Map<String, Boolean>,
+    val configs: List<Map<String, Boolean>>,
     val allConfigs: Boolean,
     val emitDot: Boolean,
+    val artifactsDir: Path?,
+    val showConditions: Boolean,
 )
 
 fun main(args: Array<String>) {
@@ -34,15 +36,35 @@ private fun runFile(options: CliOptions) {
         println("SPPF DOT: gen/sppf/$dotName")
     }
 
+    if (options.artifactsDir != null) {
+        val outputDirectory = resolveOutputDirectory(options.artifactsDir)
+        val written = ArtifactWriter().write(
+            parsed = parsed,
+            source = Files.readString(file),
+            sourceName = file.fileName.toString(),
+            configs = options.configs,
+            directory = outputDirectory,
+            showConditions = options.showConditions,
+        )
+        println("artifacts: $outputDirectory")
+        written.forEach { println("  ${it.fileName}") }
+        return
+    }
+
     if (options.allConfigs) {
         printAllConfigs(parsed)
     } else {
-        val tokens = parsed.extract(options.config)
-        if (tokens == null) {
-            println("no parse for configuration ${formatConfig(options.config)}")
-            exitProcess(1)
+        for (config in options.configs) {
+            val tokens = parsed.extract(config)
+            if (tokens == null) {
+                println("no parse for configuration ${formatConfig(config)}")
+                exitProcess(1)
+            }
+            if (options.configs.size > 1) {
+                println("config: ${formatConfig(config)}")
+            }
+            println("active tokens (${tokens.size}): ${tokens.joinToString(" ")}")
         }
-        println("active tokens (${tokens.size}): ${tokens.joinToString(" ")}")
     }
 }
 
@@ -112,9 +134,11 @@ private fun formatConfig(config: Map<String, Boolean>): String {
 
 private fun parseOptions(args: Array<String>): CliOptions {
     var file: Path? = null
-    var config = emptyMap<String, Boolean>()
+    val configs = ArrayList<Map<String, Boolean>>()
     var allConfigs = false
     var emitDot = false
+    var artifactsDir: Path? = null
+    var showConditions = false
     var index = 0
     while (index < args.size) {
         when (val arg = args[index]) {
@@ -123,11 +147,16 @@ private fun parseOptions(args: Array<String>): CliOptions {
             }
 
             "--config" -> {
-                config = parseConfig(requireValue(args, ++index, "--config"))
+                configs.add(parseConfig(requireValue(args, ++index, "--config")))
+            }
+
+            "--artifacts-dir" -> {
+                artifactsDir = Path.of(requireValue(args, ++index, "--artifacts-dir"))
             }
 
             "--all-configs" -> allConfigs = true
             "--emit-dot" -> emitDot = true
+            "--show-conditions" -> showConditions = true
             "--help", "-h" -> {
                 printUsage()
                 exitProcess(0)
@@ -140,7 +169,19 @@ private fun parseOptions(args: Array<String>): CliOptions {
     if (allConfigs && file == null) {
         error("--all-configs requires --file")
     }
-    return CliOptions(file, config, allConfigs, emitDot)
+    if (artifactsDir != null && file == null) {
+        error("--artifacts-dir requires --file")
+    }
+    if (allConfigs && artifactsDir != null) {
+        error("--all-configs cannot be combined with --artifacts-dir")
+    }
+    if (showConditions && artifactsDir == null) {
+        error("--show-conditions requires --artifacts-dir")
+    }
+    if (configs.isEmpty()) {
+        configs.add(emptyMap())
+    }
+    return CliOptions(file, configs, allConfigs, emitDot, artifactsDir, showConditions)
 }
 
 private fun requireValue(args: Array<String>, index: Int, option: String): String =
@@ -168,6 +209,9 @@ private fun resolveInputFile(file: Path): Path {
     return if (Files.exists(fromRoot)) fromRoot else file
 }
 
+private fun resolveOutputDirectory(directory: Path): Path =
+    if (directory.isAbsolute) directory else findProjectRoot().resolve(directory)
+
 private fun findProjectRoot(): Path {
     var directory = Path.of(System.getProperty("user.dir")).toAbsolutePath()
     while (!Files.exists(directory.resolve("sv_examples"))) {
@@ -184,6 +228,7 @@ private fun printUsage() {
         Usage:
           sv-demo [--emit-dot]
           sv-demo --file <path> [--config A=1,B=0] [--all-configs] [--emit-dot]
+          sv-demo --file <path> --artifacts-dir <dir> [--config A=1,B=0 ...] [--show-conditions]
         """.trimIndent()
     )
 }
