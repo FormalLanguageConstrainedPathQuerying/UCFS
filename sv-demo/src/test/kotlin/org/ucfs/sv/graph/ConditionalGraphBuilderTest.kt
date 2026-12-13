@@ -31,7 +31,7 @@ class ConditionalGraphBuilderTest {
     }
 
     @Test
-    fun `gives each conditional branch a guard and unique exit`() {
+    fun `compacts one of two competing single-token branch joins`() {
         val result = build(
             """
             `ifdef A
@@ -43,18 +43,41 @@ class ConditionalGraphBuilderTest {
         )
 
         val outgoing = result.graph.getEdges(result.start)
-        assertEquals(2, outgoing.size)
-        val byText = outgoing.associateBy { it.label.token?.text }
-        val aTarget = byText.getValue("a").targetVertex
-        val bTarget = byText.getValue("b").targetVertex
-        assertTrue(aTarget != bTarget)
+        val tokenEdges = outgoing.filter { it.label.token != null }
+        assertEquals(setOf("a", "b"), tokenEdges.map { it.label.token?.text }.toSet())
+        assertTrue(tokenEdges.any { it.targetVertex == result.final })
 
         val factory = ConditionFactory()
         val a = factory.variable("A")
-        assertEquals(a, result.guardIndex.tokenEdge(result.start, aTarget)?.guard)
-        assertEquals(factory.not(a), result.guardIndex.tokenEdge(result.start, bTarget)?.guard)
-        assertEquals(a, result.guardIndex.epsilonGuard(aTarget, result.final))
-        assertEquals(factory.not(a), result.guardIndex.epsilonGuard(bTarget, result.final))
+        val aEdge = tokenEdges.single { it.label.token?.text == "a" }
+        val bEdge = tokenEdges.single { it.label.token?.text == "b" }
+        assertEquals(a, result.guardIndex.tokenEdge(result.start, aEdge.targetVertex)?.guard)
+        assertEquals(factory.not(a), result.guardIndex.tokenEdge(result.start, bEdge.targetVertex)?.guard)
+
+        val retainedToken = tokenEdges.single { it.targetVertex != result.final }
+        val retainedGuard = result.guardIndex.tokenEdge(result.start, retainedToken.targetVertex)?.guard
+        val retainedJoin = result.guardIndex.allEpsilonEdges().entries.single()
+        assertEquals(EdgeKey(retainedToken.targetVertex, result.final), retainedJoin.key)
+        assertEquals(retainedGuard, retainedJoin.value)
+    }
+
+    @Test
+    fun `compacts redundant joins after multi-token branches`() {
+        val result = build(
+            """
+            `ifdef A
+            a b
+            `else
+            c d
+            `endif
+            """.trimIndent()
+        )
+
+        assertTrue(result.guardIndex.allEpsilonEdges().isEmpty())
+        assertEquals(
+            setOf("a", "b", "c", "d"),
+            result.guardIndex.allTokenEdges().values.map { it.token.text }.toSet(),
+        )
     }
 
     @Test

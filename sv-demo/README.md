@@ -16,10 +16,12 @@ SystemVerilog source
   -> configuration-specific token extraction
 ```
 
-Conditional branches are lowered to an edge-labelled graph. Each branch gets a
-unique exit vertex and rejoins through an epsilon edge. Guards are formulas over
-the initial macro-definedness variables; `` `define`` and `` `undef`` effects are
-folded into the symbolic environment while building the directive AST.
+Conditional branches are lowered to an edge-labelled graph. A branch rejoins the
+shared continuation directly when that cannot create duplicate graph edges;
+otherwise it keeps a unique exit vertex and rejoins through an epsilon edge.
+Guards are formulas over the initial macro-definedness variables; `` `define``
+and `` `undef`` effects are folded into the symbolic environment while building
+the directive AST.
 
 ## Build and test
 
