@@ -1,5 +1,6 @@
 package org.ucfs.sv.preprocess
 
+import org.ucfs.sv.condition.ConditionFactory
 import org.ucfs.sv.condition.evaluate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -144,6 +145,30 @@ class DirectiveAstBuilderTest {
 
         assertEquals(listOf("body"), activeTokens(source, mapOf("PKG" to false)))
         assertEquals(emptyList(), activeTokens(source, mapOf("PKG" to true)))
+    }
+
+    @Test
+    fun `merged macro conditions simplify during construction`() {
+        val source = """
+            `undef X
+            `ifdef SYNC_RESET
+            `ifdef NO_RESET
+            `define X
+            `endif
+            `else
+            `ifdef NO_RESET
+            `define X
+            `endif
+            `endif
+            `ifdef X
+            token
+            `endif
+        """.trimIndent()
+
+        val guard = builder.build(source).tokens().single { it.token.text == "token" }.guard
+        val factory = ConditionFactory()
+
+        assertEquals(factory.variable("NO_RESET"), guard)
     }
 
     @Test

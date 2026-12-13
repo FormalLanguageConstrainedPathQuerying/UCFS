@@ -70,7 +70,16 @@ class DirectiveAstBuilder(
         }
 
         fun negatedSelectors(frame: Frame): Cond =
-            factory.not(factory.orAll(frame.selectors))
+            factory.andAll(frame.selectors.map { factory.not(it) })
+
+        fun mergedValue(frame: Frame, branchValues: List<Cond>): Cond {
+            require(branchValues.size == frame.selectors.size + 1)
+            var result = branchValues.last()
+            for (index in frame.selectors.indices.reversed()) {
+                result = factory.ite(frame.selectors[index], branchValues[index], result)
+            }
+            return result
+        }
 
         fun finishFrame(frame: Frame): ConditionalBlock {
             completeBranch(frame)
@@ -90,14 +99,10 @@ class DirectiveAstBuilder(
                 frame.selectors.forEach { addAll(it.vars()) }
             }
             val mergedEnv = allNames.associateWith { name ->
-                factory.orAll(
-                    frame.branchDrafts.map { draft ->
-                        factory.and(
-                            draft.guard,
-                            lookup(draft.env, frame.parentEnv, name),
-                        )
-                    }
-                )
+                val branchValues = frame.branchDrafts.map { draft ->
+                    lookup(draft.env, frame.parentEnv, name)
+                }
+                factory.and(frame.parentCond, mergedValue(frame, branchValues))
             }
 
             val block = ConditionalBlock(
