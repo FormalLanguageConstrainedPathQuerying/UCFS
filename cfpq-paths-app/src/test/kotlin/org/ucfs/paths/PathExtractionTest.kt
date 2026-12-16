@@ -14,7 +14,6 @@ class PathExtractionTest {
     private val slot = PointsToGrammar().rsm
     private fun leaf(from: Int, s: String, to: Int): RangeSppfNode<Int> =
         LeafSppfNode(InputRange(from, to), null, TerminalType(Term(s)))
-    // RangeSppfNode is sealed (PR #50): pick the subclass the same way SppfStorage.makeNode does.
     private fun node(type: RangeType, vararg children: RangeSppfNode<Int>): RangeSppfNode<Int> =
         when (type) {
             is TerminalType<*>, is EpsilonNonterminalType, is EmptyType -> LeafSppfNode<Int>(null, null, type)
