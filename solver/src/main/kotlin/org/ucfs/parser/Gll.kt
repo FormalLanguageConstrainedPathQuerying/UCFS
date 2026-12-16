@@ -20,16 +20,15 @@ class Gll<VertexType, LabelType : ILabel> private constructor(
     private val engine: IIntersectionEngine,
     private val reachabilityOnly: Boolean
 ) : IGll<VertexType, LabelType> {
-    private var compactParsed = false
     private var parserContext = context
 
     override var ctx: Context<VertexType, LabelType>
         get() {
-            check(!compactParsed) { "Compact reachability returns results through parse()" }
+            check(!reachabilityOnly) { "Use parse() to obtain reachability-only results" }
             return parserContext
         }
         set(value) {
-            check(!reachabilityOnly) { "Cannot replace the context in compact reachability mode" }
+            check(!reachabilityOnly) { "Cannot replace the context in reachability-only mode" }
             parserContext = value
         }
 
@@ -44,7 +43,7 @@ class Gll<VertexType, LabelType : ILabel> private constructor(
             startState: RsmState, inputGraph: IInputGraph<VertexType, LabelType>
         ): Gll<VertexType, LabelType> = gll(startState, inputGraph, reachabilityOnly = false)
 
-        /** With reachabilityOnly, parse returns reachable ranges without building an SPPF. */
+        /** With reachabilityOnly, parse returns reachable ranges without building an SPPF. Access to ctx is disabled. */
         fun <VertexType, LabelType : ILabel> gll(
             startState: RsmState,
             inputGraph: IInputGraph<VertexType, LabelType>,
@@ -57,9 +56,7 @@ class Gll<VertexType, LabelType : ILabel> private constructor(
 
     override fun parse(): Set<RangeSppfNode<VertexType>> {
         if (!reachabilityOnly) return super<IGll>.parse()
-        val result = ReachabilityOnlyParser(parserContext).parse()
-        compactParsed = true
-        return result
+        return ReachabilityOnlyParser(parserContext).parse()
     }
 
     private fun getEpsilonRange(descriptor: Descriptor<VertexType>): RangeSppfNode<VertexType> {

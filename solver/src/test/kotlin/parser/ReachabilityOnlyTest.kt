@@ -145,7 +145,7 @@ class ReachabilityOnlyTest {
     }
 
     @Test
-    fun compactRejectsStaleContextAccessAndReplacement() {
+    fun reachabilityOnlyRejectsContextAccessBeforeAndAfterParsing() {
         val nt = Nonterminal("Root")
         val start = RsmState(nt, isStart = true)
         val final = RsmState(nt, isFinal = true)
@@ -155,10 +155,11 @@ class ReachabilityOnlyTest {
         graph.addStartVertex(0)
         graph.addEdge(0, TerminalInputLabel(a), 1)
         val gll = Gll.gll(start, graph, reachabilityOnly = true)
-        val initialContext = gll.ctx
-        assertFailsWith<IllegalStateException> { gll.ctx = initialContext }
+        val fullContext = Gll.gll(start, graph).ctx
+        assertFailsWith<IllegalStateException> { gll.ctx }
+        assertFailsWith<IllegalStateException> { gll.ctx = fullContext }
         assertEquals(setOf(0 to 1), gll.parse().map { it.inputRange!!.from to it.inputRange!!.to }.toSet())
-        val error = assertFailsWith<IllegalStateException> { gll.ctx.gss.nodes }
-        assertTrue(error.message.orEmpty().contains("compact reachability", ignoreCase = true))
+        assertFailsWith<IllegalStateException> { gll.ctx }
+        assertFailsWith<IllegalStateException> { gll.ctx = fullContext }
     }
 }
