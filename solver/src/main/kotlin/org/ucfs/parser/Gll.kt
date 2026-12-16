@@ -16,8 +16,21 @@ import org.ucfs.sppf.node.*
  * @param LabelType - type of label on edges in input graph
  */
 class Gll<VertexType, LabelType : ILabel> private constructor(
-    override var ctx: Context<VertexType, LabelType>, private val engine: IIntersectionEngine
+    context: Context<VertexType, LabelType>,
+    private val engine: IIntersectionEngine,
+    private val reachabilityOnly: Boolean
 ) : IGll<VertexType, LabelType> {
+    private var parserContext = context
+
+    override var ctx: Context<VertexType, LabelType>
+        get() {
+            check(!reachabilityOnly) { "Use parse() to obtain reachability-only results" }
+            return parserContext
+        }
+        set(value) {
+            check(!reachabilityOnly) { "Cannot replace the context in reachability-only mode" }
+            parserContext = value
+        }
 
     companion object {
         /**
@@ -28,10 +41,22 @@ class Gll<VertexType, LabelType : ILabel> private constructor(
          */
         fun <VertexType, LabelType : ILabel> gll(
             startState: RsmState, inputGraph: IInputGraph<VertexType, LabelType>
+        ): Gll<VertexType, LabelType> = gll(startState, inputGraph, reachabilityOnly = false)
+
+        /** With reachabilityOnly, parse returns reachable ranges without building an SPPF. Access to ctx is disabled. */
+        fun <VertexType, LabelType : ILabel> gll(
+            startState: RsmState,
+            inputGraph: IInputGraph<VertexType, LabelType>,
+            reachabilityOnly: Boolean
         ): Gll<VertexType, LabelType> {
             val finalState = startState.outgoingEdges[0].destinationState
-            return Gll(Context(startState, finalState, inputGraph), IntersectionEngine)
+            return Gll(Context(startState, finalState, inputGraph), IntersectionEngine, reachabilityOnly)
         }
+    }
+
+    override fun parse(): Set<RangeSppfNode<VertexType>> {
+        if (!reachabilityOnly) return super<IGll>.parse()
+        return ReachabilityOnlyParser(parserContext).parse()
     }
 
     private fun getEpsilonRange(descriptor: Descriptor<VertexType>): RangeSppfNode<VertexType> {
@@ -70,7 +95,7 @@ class Gll<VertexType, LabelType : ILabel> private constructor(
     private fun isParseResult(matchedRange: RangeSppfNode<VertexType>): Boolean {
         return matchedRange.inputRange!!.from in ctx.input.getInputStartVertices()
                 && matchedRange.rsmRange!!.from == ctx.fictiveStartState
-                && matchedRange.rsmRange.to == ctx.fictiveFinalState
+                && matchedRange.rsmRange!!.to == ctx.fictiveFinalState
     }
 
     /**
