@@ -16,7 +16,7 @@ import java.util.ArrayDeque
 import java.util.IdentityHashMap
 
 /** Evaluates GLL reachability using call continuations and endpoint pairs. */
-internal class CompactReachabilityParser<V, L : ILabel>(private val context: Context<V, L>) {
+internal class ReachabilityOnlyParser<V, L : ILabel>(private val context: Context<V, L>) {
     private class Call<V>(val start: RsmState, val origin: V) {
         val callers = HashSet<Continuation<V>>()
         val ends = HashSet<V>()

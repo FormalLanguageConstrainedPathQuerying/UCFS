@@ -57,7 +57,7 @@ class Gll<VertexType, LabelType : ILabel> private constructor(
 
     override fun parse(): Set<RangeSppfNode<VertexType>> {
         if (!reachabilityOnly) return super<IGll>.parse()
-        val result = CompactReachabilityParser(parserContext).parse()
+        val result = ReachabilityOnlyParser(parserContext).parse()
         compactParsed = true
         return result
     }
