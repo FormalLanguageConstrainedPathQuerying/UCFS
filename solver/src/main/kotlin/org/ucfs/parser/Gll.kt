@@ -16,8 +16,22 @@ import org.ucfs.sppf.node.*
  * @param LabelType - type of label on edges in input graph
  */
 class Gll<VertexType, LabelType : ILabel> private constructor(
-    override var ctx: Context<VertexType, LabelType>, private val engine: IIntersectionEngine
+    context: Context<VertexType, LabelType>,
+    private val engine: IIntersectionEngine,
+    private val reachabilityOnly: Boolean
 ) : IGll<VertexType, LabelType> {
+    private var compactParsed = false
+    private var parserContext = context
+
+    override var ctx: Context<VertexType, LabelType>
+        get() {
+            check(!compactParsed) { "Compact reachability returns results through parse()" }
+            return parserContext
+        }
+        set(value) {
+            check(!reachabilityOnly) { "Cannot replace the context in compact reachability mode" }
+            parserContext = value
+        }
 
     companion object {
         /**
@@ -28,10 +42,24 @@ class Gll<VertexType, LabelType : ILabel> private constructor(
          */
         fun <VertexType, LabelType : ILabel> gll(
             startState: RsmState, inputGraph: IInputGraph<VertexType, LabelType>
+        ): Gll<VertexType, LabelType> = gll(startState, inputGraph, reachabilityOnly = false)
+
+        /** With reachabilityOnly, parse returns reachable ranges without building an SPPF. */
+        fun <VertexType, LabelType : ILabel> gll(
+            startState: RsmState,
+            inputGraph: IInputGraph<VertexType, LabelType>,
+            reachabilityOnly: Boolean
         ): Gll<VertexType, LabelType> {
             val finalState = startState.outgoingEdges[0].destinationState
-            return Gll(Context(startState, finalState, inputGraph), IntersectionEngine)
+            return Gll(Context(startState, finalState, inputGraph), IntersectionEngine, reachabilityOnly)
         }
+    }
+
+    override fun parse(): Set<RangeSppfNode<VertexType>> {
+        if (!reachabilityOnly) return super<IGll>.parse()
+        val result = CompactReachabilityParser(parserContext).parse()
+        compactParsed = true
+        return result
     }
 
     private fun getEpsilonRange(descriptor: Descriptor<VertexType>): RangeSppfNode<VertexType> {
